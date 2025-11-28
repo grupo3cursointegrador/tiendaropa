@@ -1,0 +1,73 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c"  uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+<c:set var="rawURI"   value="${pageContext.request.requestURI}" />
+<c:set var="fwdJak"   value="${requestScope['jakarta.servlet.forward.request_uri']}" />
+<c:set var="fwdJavax" value="${requestScope['javax.servlet.forward.request_uri']}" />
+<c:set var="cur"      value="${fwdJak != null ? fwdJak : (fwdJavax != null ? fwdJavax : rawURI)}" />
+<c:set var="curRel" value="${fn:startsWith(cur, ctx) ? fn:substring(cur, fn:length(ctx), fn:length(cur)) : cur}" />
+<c:set var="qs"     value="${pageContext.request.queryString}" />
+<c:set var="nextRel" value="${curRel}" />
+<c:if test="${not empty qs}">
+  <c:set var="nextRel" value="${nextRel}?${qs}" />
+</c:if>
+
+<c:url var="uHome"      value="/" />
+<c:url var="uProductos" value="/productos" />
+<c:url var="uCarrito"   value="/cart" />   <%-- <- cambiado --%>
+<c:url var="uNosotros"  value="/nosotros" />
+<c:url var="uLogin"     value="/login" />
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>MUNATEX - Moda Femenina</title>
+  <link rel="stylesheet" href="${ctx}/assets/css/style.css?v=1"/>
+  <style>
+    .nav a{ position:relative; display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:10px; color:#e6f0ff; text-decoration:none; transition:background .18s,color .18s,transform .12s; }
+    .nav a:hover{ background:rgba(255,255,255,.08); color:#fff; }
+    .nav a.active{ background:rgba(255,255,255,.18); color:#fff; font-weight:700; transform:translateY(-1px); }
+    .nav a.active::after{ content:""; position:absolute; left:10px; right:10px; bottom:-6px; height:3px; border-radius:2px; background:#60a5fa; }
+    .badge.pulse{ animation:pulse .45s ease } @keyframes pulse{0%{transform:scale(1)}50%{transform:1.12}100%{transform:1}}
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <a href="${ctx}/"><img src="<c:url value='/assets/img/brand/logo.png'/>" alt="MUNATEX" class="logo"></a>
+    <span class="brand-name">MUNATEX</span>
+  </div>
+  <nav class="nav">
+    <c:set var="isHome"      value="${cur == ctx || cur == uHome}"/>
+    <c:set var="isProductos" value="${fn:startsWith(cur, uProductos) || fn:endsWith(cur, '/productos')}"/>
+    <c:set var="isCarrito"   value="${fn:startsWith(cur, uCarrito)   || fn:endsWith(cur, '/carrito')}"/>
+    <c:set var="isNosotros"  value="${fn:startsWith(cur, uNosotros)  || fn:endsWith(cur, '/nosotros')}"/>
+    <c:set var="isLogin"     value="${fn:startsWith(cur, uLogin)     || fn:endsWith(cur, '/login')}"/>
+
+    <a href="${uHome}"      class="${isHome ? 'active' : ''}">Inicio</a>
+    <a href="${uProductos}" class="${isProductos ? 'active' : ''}">Productos</a>
+
+    <a href="${uCarrito}" class="cart-link ${isCarrito ? 'active' : ''}">
+      Carrito
+      <span class="badge cart-count" id="cart-count" data-cart-count="${sessionScope.cartCount != null ? sessionScope.cartCount : 0}">
+        <c:out value="${sessionScope.cartCount != null ? sessionScope.cartCount : 0}"/>
+      </span>
+    </a>
+
+    <a href="${uNosotros}" class="${isNosotros ? 'active' : ''}">Nosotros</a>
+
+    <c:choose>
+      <c:when test="${not empty sessionScope.authUser}">
+        <span class="welcome">Bienvenido, <c:out value="${sessionScope.authUser}"/></span>
+        <a href="${ctx}/logout">Salir</a>
+      </c:when>
+      <c:otherwise>
+        <a href="${uLogin}?next=${fn:escapeXml(nextRel)}" class="${isLogin ? 'active' : ''}">Iniciar sesión</a>
+      </c:otherwise>
+    </c:choose>
+  </nav>
+</header>
+<main class="container">
